@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>播客笔记 · 把一期播客读成一张结构图</title>
+<meta name="description" content="开源的小宇宙播客转写工具：粘贴链接，自动转写，按论证脉络重组成思维导图，可导出 PNG 与 Markdown。本地运行，Key 自己管。">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<style>
+  :root{
+    --bg:#08090b; --surface:#0f1114; --surface-2:#15171b;
+    --ink:#f4f5f7; --ink-2:#c2c7cf; --muted:#8a9099; --faint:#6c727c;
+    --line:#1f2228; --accent:#ff6a44; --accent-soft:rgba(255,106,68,.12);
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI Variable","Segoe UI","PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:960px;margin:0 auto;padding:0 24px}
+  .mono{font-family:var(--mono)}
+
+  header{display:flex;align-items:center;justify-content:space-between;padding:26px 0}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand svg{width:30px;height:30px;display:block}
+  .brand b{font-size:14.5px;font-weight:600;letter-spacing:-.01em}
+  nav{display:flex;gap:22px;font-size:13px;color:var(--muted)}
+  nav a:hover{color:var(--ink)}
+
+  .hero{padding:64px 0 40px}
+  .eyebrow{
+    font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);
+    margin-bottom:20px
+  }
+  h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.16;letter-spacing:-.03em;font-weight:600}
+  .lead{margin:18px 0 0;color:var(--muted);font-size:16px;line-height:1.75;max-width:56ch}
+  .actions{display:flex;gap:10px;margin-top:30px;flex-wrap:wrap}
+  .btn{
+    display:inline-flex;align-items:center;height:40px;padding:0 20px;border-radius:8px;
+    font-size:13.5px;font-weight:500;border:1px solid transparent;transition:.16s
+  }
+  .btn-primary{background:var(--ink);color:#08090b}
+  .btn-primary:hover{opacity:.88}
+  .btn-ghost{border-color:var(--line);color:var(--ink-2)}
+  .btn-ghost:hover{border-color:var(--faint);color:var(--ink)}
+  .meta{margin-top:16px;font-size:12px;color:var(--faint)}
+
+  .shot{
+    margin:46px 0 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+    background:var(--surface);box-shadow:0 40px 80px -50px rgba(0,0,0,.9)
+  }
+  .shot img{display:block;width:100%}
+
+  section{padding:72px 0;border-top:1px solid var(--line)}
+  h2{margin:0 0 10px;font-size:20px;letter-spacing:-.02em;font-weight:600}
+  .sub{color:var(--muted);font-size:14px;margin:0 0 34px;max-width:58ch}
+
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);
+    border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .cell{background:var(--bg);padding:24px 22px}
+  .num{font:11px var(--mono);color:var(--faint);letter-spacing:.1em}
+  .cell h3{margin:12px 0 8px;font-size:14.5px;font-weight:600;letter-spacing:-.01em}
+  .cell p{margin:0;font-size:13px;color:var(--muted);line-height:1.7}
+
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:8px}
+  .steps div{font-size:13px;color:var(--muted);line-height:1.7}
+  .steps b{display:block;color:var(--ink);font-size:14px;font-weight:600;margin:6px 0 6px}
+  .steps .num{display:block;margin-bottom:10px;padding-top:14px;border-top:1px solid var(--line-2)}
+
+  .split{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+  .split img{width:100%;border:1px solid var(--line);border-radius:10px;display:block}
+  .split ul{margin:16px 0 0;padding:0;list-style:none}
+  .split li{position:relative;padding-left:18px;margin-bottom:9px;font-size:13.5px;color:var(--ink-2)}
+  .split li::before{content:"";position:absolute;left:0;top:9px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+
+  .note{
+    border:1px solid var(--line);border-radius:12px;padding:24px;background:var(--surface);
+    font-size:13px;color:var(--muted);line-height:1.8
+  }
+  .note b{color:var(--ink-2)}
+  .note code{font-family:var(--mono);font-size:12px;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+
+  footer{border-top:1px solid var(--line);padding:30px 0 50px;font-size:12px;color:var(--faint);
+    display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+  @media (max-width:760px){
+    .grid,.steps{grid-template-columns:1fr}
+    .split{grid-template-columns:1fr;gap:24px}
+    .hero{padding:40px 0 28px}
+    section{padding:52px 0}
+    nav{gap:16px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="g" x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#FF8A5B"/><stop offset=".55" stop-color="#F45B32"/><stop offset="1" stop-color="#DE3F17"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="17" fill="url(#g)"/>
+        <g fill="#fff">
+          <rect x="9.5" y="26" width="6.5" height="12" rx="3.25"/>
+          <rect x="19.5" y="20" width="6.5" height="24" rx="3.25"/>
+          <rect x="29.5" y="12" width="6.5" height="40" rx="3.25"/>
+          <rect x="39.5" y="22" width="6.5" height="20" rx="3.25"/>
+          <rect x="49.5" y="27.5" width="5" height="9" rx="2.5" opacity=".82"/>
+        </g>
+      </svg>
+      <b>播客笔记</b>
+    </div>
+    <nav>
+      <a href="#how">怎么用</a>
+      <a href="#why">为什么</a>
+      <a href="#" id="repo-link">GitHub</a><!-- TODO: 换成你的仓库地址 -->
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div class="eyebrow">开源 · 本地运行 · 自带 Key</div>
+    <h1>把一期播客，<br>读成一张结构图</h1>
+    <p class="lead">
+      粘贴小宇宙单集链接，自动下载与转写，再把逐字稿当一篇文章读——
+      拆出核心问题、论点与论据，画成一张可以复习的思维导图。
+    </p>
+    <div class="actions">
+      <a class="btn btn-primary" href="#start">开始使用</a>
+      <a class="btn btn-ghost" href="#" id="repo-link-2">查看源码</a><!-- TODO: 换成你的仓库地址 -->
+    </div>
+    <div class="meta">MIT 许可 · 纯 Python · 无需注册，Key 由你自己提供</div>
+
+    <div class="shot">
+      <img src="./home-dark.png" alt="播客笔记首页">
+    </div>
+  </div>
+
+  <section id="why">
+    <h2>不是「摘要」，是结构</h2>
+    <p class="sub">大多数转写工具给你一段按时间排列的文字。这里做的是把论证重新排一遍。</p>
+    <div class="grid">
+      <div class="cell">
+        <div class="num">01</div>
+        <h3>论点 → 论据</h3>
+        <p>识别核心问题与结论，拆成 3–6 个一级判断，每个挂上案例、数字、机制或反例。</p>
+      </div>
+      <div class="cell">
+        <div class="num">02</div>
+        <h3>导图可带走</h3>
+        <p>2 倍分辨率 PNG，直接贴进笔记；结构化 Markdown，粘进 Obsidian 就是大纲。</p>
+      </div>
+      <div class="cell">
+        <div class="num">03</div>
+        <h3>本地优先</h3>
+        <p>音频与文稿只存在你的机器上。转写默认走本地 Whisper，不花一分钱。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="split">
+      <div>
+        <h2>一层层剥开论证</h2>
+        <p class="sub" style="margin-bottom:0">同一期节目，导图会告诉你作者靠哪几根柱子撑起结论。</p>
+        <ul>
+          <li>核心问题与一句话结论，放在最显眼处</li>
+          <li>一级节点必须是判断句，不是话题名</li>
+          <li>论据保留具体数字与案例，方便回忆</li>
+          <li>反例与限定条件不会被抹平</li>
+        </ul>
+      </div>
+      <img src="./mindmap.png" alt="知识结构导图">
+    </div>
+  </section>
+
+  <section id="how">
+    <h2>三步</h2>
+    <p class="sub">不需要注册，不需要联网账号。</p>
+    <div class="steps">
+      <div>
+        <span class="num">01</span>
+        <b>装好依赖</b>
+        安装 Python 3.10+，<span class="mono">pip install -r requirements.txt</span>（只用云端转写可跳过）
+      </div>
+      <div>
+        <span class="num">02</span>
+        <b>启动</b>
+        <span class="mono">python server.py</span>，Windows 也可以双击 <span class="mono">start.bat</span>
+      </div>
+      <div>
+        <span class="num">03</span>
+        <b>贴链接</b>
+        首次打开填一次自己的 API Key，之后粘贴单集链接即可
+      </div>
+    </div>
+  </section>
+
+  <section id="start">
+    <h2>关于费用与责任</h2>
+    <div class="note">
+      <b>这是一个开源工具，不是一个在线服务。</b>作者只维护代码，不提供托管、不承担任何人的 API 账单。<br><br>
+      转写默认在本地完成（免费）；「提炼结构」需要调用大模型，一期播客约 <b>一分钱</b>，费用由使用者自己的 Key 承担。<br><br>
+      想把它挂到公网给别人用也可以——那是部署者自己的服务器、自己的责任，README 里有说明。
+    </div>
+  </section>
+
+  <footer>
+    <span>MIT License · 转写稿著作权归原播客作者，仅供个人学习与笔记</span>
+    <span class="mono">Podcast → Notes</span>
+  </footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# 本地转写依赖（可选：只用云端转写可以不装）
+# 安装：pip install -r requirements.txt
+# 或者直接双击 setup.bat，会装到 vendor/ 目录里
+
+faster-whisper>=1.0

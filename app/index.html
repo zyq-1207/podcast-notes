@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>播客笔记</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="apple-touch-icon" href="/icon-180.png">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="pnLogo" x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#FF8A5B"/>
+            <stop offset="0.55" stop-color="#F45B32"/>
+            <stop offset="1" stop-color="#DE3F17"/>
+          </linearGradient>
+          <linearGradient id="pnSheen" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#fff" stop-opacity="0.22"/>
+            <stop offset="0.42" stop-color="#fff" stop-opacity="0.05"/>
+            <stop offset="0.72" stop-color="#fff" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="17" fill="url(#pnLogo)"/>
+        <rect width="64" height="64" rx="17" fill="url(#pnSheen)"/>
+        <g fill="#fff">
+          <rect x="9.5" y="26" width="6.5" height="12" rx="3.25"/>
+          <rect x="19.5" y="20" width="6.5" height="24" rx="3.25"/>
+          <rect x="29.5" y="12" width="6.5" height="40" rx="3.25"/>
+          <rect x="39.5" y="22" width="6.5" height="20" rx="3.25"/>
+          <rect x="49.5" y="27.5" width="5" height="9" rx="2.5" opacity="0.82"/>
+        </g>
+      </svg>
+      <span class="brand-text">
+        <span class="brand-name">播客笔记</span>
+        <span class="brand-sub">Podcast → Notes</span>
+      </span>
+    </div>
+    <nav class="top-actions">
+      <button class="btn btn-quiet" id="btn-history">历史</button>
+      <button class="btn btn-quiet" id="btn-settings">设置</button>
+    </nav>
+  </header>
+
+  <main>
+    <div id="offline" class="banner banner-danger hidden">
+      本地服务没有在运行。<b>双击 start.bat</b> 启动（窗口一闪即过是正常的），然后刷新本页。
+    </div>
+
+    <section id="home" class="stage">
+      <div class="hero">
+        <div class="eyebrow">小宇宙 · 语音转写 · 知识结构</div>
+        <h1>把一期播客，<br>读成一张结构图</h1>
+        <p class="hero-sub">粘贴单集链接，自动下载与转写，再按论证脉络重组成可复习的思维导图。</p>
+      </div>
+
+      <div class="composer">
+        <input id="url" type="text" spellcheck="false" autocomplete="off"
+               placeholder="https://www.xiaoyuzhoufm.com/episode/…">
+        <button id="btn-start" class="btn btn-primary">开始转写</button>
+      </div>
+
+      <div class="dropzone" id="drop">
+        <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <span class="dz-text">拖入音频，或 <button class="link" id="btn-pick">选择文件</button></span>
+        <span class="dz-sub">m4a · mp3 · wav · ogg，单个 ≤ 400MB</span>
+        <input type="file" id="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.mp4" hidden>
+      </div>
+
+      <ol class="steps">
+        <li><span class="step-no">01</span><b>复制链接</b>小宇宙里「分享 → 复制链接」</li>
+        <li><span class="step-no">02</span><b>自动处理</b>下载 · 转写 · 提炼结构</li>
+        <li><span class="step-no">03</span><b>导出带走</b>导图 PNG 或 Markdown</li>
+      </ol>
+    </section>
+
+    <section id="job" class="stage hidden">
+      <div class="job-head">
+        <div class="job-cover" id="job-cover"></div>
+        <div class="job-meta">
+          <h2 id="job-title">准备中…</h2>
+          <div class="job-sub" id="job-sub"></div>
+          <div class="job-tags" id="job-tags"></div>
+        </div>
+        <button class="btn btn-quiet" id="btn-new">新建</button>
+      </div>
+
+      <div id="progress-box" class="card progress-box">
+        <div class="progress-row">
+          <span class="step-name" id="step-name">排队中</span>
+          <span class="pct" id="pct">0%</span>
+        </div>
+        <div class="bar"><div class="bar-fill" id="bar"></div></div>
+        <div class="progress-msg" id="progress-msg"></div>
+        <details class="logs"><summary>运行日志</summary><pre id="logs"></pre></details>
+      </div>
+
+      <div id="error-box" class="banner banner-danger hidden"></div>
+
+      <div id="result" class="card result hidden">
+        <div class="tabs" id="tabs">
+          <button class="tab active" data-tab="summary">要点总结</button>
+          <button class="tab" data-tab="transcript">逐字稿</button>
+          <button class="tab" data-tab="markdown">Markdown</button>
+          <div class="tab-spacer"></div>
+          <button class="btn btn-quiet btn-sm" id="btn-copy">复制</button>
+          <button class="btn btn-quiet btn-sm" id="btn-download">下载 .md</button>
+        </div>
+        <div class="tab-body">
+          <div id="tab-summary" class="tab-pane"></div>
+          <div id="tab-transcript" class="tab-pane hidden"></div>
+          <div id="tab-markdown" class="tab-pane hidden"><pre id="md-preview"></pre></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">本地运行 · 音频与文稿只保存在你的电脑上</footer>
+</div>
+
+<!-- 设置 -->
+<div class="drawer-wrap hidden" id="settings">
+  <div class="drawer-mask" data-close></div>
+  <aside class="drawer">
+    <div class="drawer-head">
+      <h3>设置</h3>
+      <button class="btn btn-quiet btn-sm" data-close>关闭</button>
+    </div>
+    <div class="drawer-body">
+      <div class="group">
+        <div class="group-title">转写方式</div>
+        <div class="field">
+          <select id="asr-mode">
+            <option value="auto">自动（有 Key 用云端，否则本地）</option>
+            <option value="cloud">只用云端 API</option>
+            <option value="local">只用本地 Whisper</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">云端转写 <span class="tag-mini">可选</span></div>
+        <div id="asr-key-note" class="note hidden">本站已由维护者提供转写额度，无需填写。</div>
+        <div class="field">
+          <label>服务</label>
+          <select id="asr-preset">
+            <option value="">自定义</option>
+            <option value="siliconflow">硅基流动 · SenseVoice（有免费额度）</option>
+            <option value="groq">Groq · Whisper（快）</option>
+            <option value="openai">OpenAI · Whisper</option>
+          </select>
+        </div>
+        <div class="field"><label>接口地址</label><input id="asr-base" spellcheck="false"></div>
+        <div class="field" id="asr-key-field"><label>API Key</label><input id="asr-key" type="password" spellcheck="false"></div>
+        <div class="field-row">
+          <div class="field"><label>模型</label><input id="asr-model" spellcheck="false"></div>
+          <div class="field"><label>语言</label><input id="asr-lang" spellcheck="false" placeholder="zh / auto"></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>分片时长（秒）</label><input id="asr-chunk" type="number" min="120" max="1800"></div>
+          <div class="field field-btn"><button class="btn btn-quiet" id="btn-test-asr">测试连接</button></div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">本地 Whisper</div>
+        <div class="field-row">
+          <div class="field">
+            <label>模型</label>
+            <select id="loc-model">
+              <option value="tiny">tiny · 最快</option>
+              <option value="base">base</option>
+              <option value="small">small · 推荐</option>
+              <option value="medium">medium · 更准</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>语言</label>
+            <select id="loc-lang">
+              <option value="zh">中文（简体）</option>
+              <option value="auto">自动识别</option>
+              <option value="en">英文</option>
+            </select>
+          </div>
+        </div>
+        <div class="field"><label>模型镜像</label><input id="loc-hf" spellcheck="false"></div>
+      </div>
+
+      <div class="group">
+        <div class="group-title">总结模型</div>
+        <div id="llm-key-note" class="note hidden">本站已由维护者提供总结额度，无需填写。</div>
+        <div class="field">
+          <label>服务</label>
+          <select id="llm-preset">
+            <option value="">自定义</option>
+            <option value="deepseek">DeepSeek（便宜）</option>
+            <option value="siliconflow">硅基流动</option>
+            <option value="moonshot">Kimi</option>
+            <option value="openai">OpenAI</option>
+          </select>
+        </div>
+        <div class="field"><label>接口地址</label><input id="llm-base" spellcheck="false"></div>
+        <div class="field" id="llm-key-field"><label>API Key</label><input id="llm-key" type="password" spellcheck="false"></div>
+        <div class="field-row">
+          <div class="field"><label>模型</label><input id="llm-model" spellcheck="false"></div>
+          <div class="field field-btn"><button class="btn btn-quiet" id="btn-test-llm">测试连接</button></div>
+        </div>
+        <div class="hint-line">
+          没有 Key？到 <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noreferrer">DeepSeek 控制台</a>
+          创建，<code>sk-</code> 开头共 35 位。一期播客约一分钱。
+        </div>
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn btn-primary" id="btn-save">保存设置</button>
+    </div>
+  </aside>
+</div>
+
+<!-- 历史 -->
+<div class="drawer-wrap hidden" id="history">
+  <div class="drawer-mask" data-close></div>
+  <aside class="drawer">
+    <div class="drawer-head">
+      <h3>历史记录</h3>
+      <button class="btn btn-quiet btn-sm" data-close>关闭</button>
+    </div>
+    <div class="drawer-body" id="history-list"></div>
+  </aside>
+</div>
+
+<!-- 首次配置 -->
+<div class="modal-wrap hidden" id="onboard">
+  <div class="modal-mask"></div>
+  <div class="modal">
+    <div class="modal-head">
+      <h3>配一个总结模型，就能用了</h3>
+      <p>转写默认在本地完成，不花钱；只有「提炼结构」需要调用大模型，一期约一分钱。</p>
+    </div>
+    <div class="chips" id="ob-providers">
+      <button class="chip active" data-p="deepseek">DeepSeek</button>
+      <button class="chip" data-p="siliconflow">硅基流动</button>
+      <button class="chip" data-p="moonshot">Kimi</button>
+    </div>
+    <label class="input-wrap">
+      <span class="input-prefix">Key</span>
+      <input id="ob-key" type="password" spellcheck="false" autocomplete="off" placeholder="sk-…">
+    </label>
+    <div class="modal-hint">Key 只保存在本机，不会上传到任何第三方。</div>
+    <div class="modal-actions">
+      <button class="btn btn-quiet" id="ob-skip">稍后再说</button>
+      <button class="btn btn-primary" id="ob-save">保存并测试</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<audio id="player" preload="metadata" controls class="hidden"></audio>
+<script src="/app.js"></script>
+</body>
+</html>

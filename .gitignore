@@ -1,0 +1,24 @@
+# 本地配置（含你的 API Key，绝对不要提交）
+config.json
+python-path.txt
+
+# 运行数据：音频、逐字稿、笔记、日志
+data/
+
+# 本地转写依赖与模型（体积大，用 setup.bat 重新安装）
+vendor/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# 临时文件
+*.log
+*.tmp
