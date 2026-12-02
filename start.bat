@@ -61,7 +61,7 @@ goto wait
 :open
 set "APPURL=http://127.0.0.1:8765/"
 for /f "usebackq delims=" %%u in (`%PYEXE% "%~dp0server.py" --url`) do set "APPURL=%%u"
-start "" "%APPURL%"
+explorer "%APPURL%"
 exit /b 0
 
 :failed

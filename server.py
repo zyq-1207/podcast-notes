@@ -6,6 +6,7 @@ import mimetypes
 import os
 import re
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -44,6 +45,59 @@ MIME = {
 
 def _json_bytes(obj) -> bytes:
     return json.dumps(obj, ensure_ascii=False).encode("utf-8")
+
+
+SETUP_LOG = config.DATA_DIR / "setup.log"
+_SETUP = {"running": False, "ok": None, "error": "", "started": 0.0}
+_SETUP_LOCK = threading.Lock()
+
+
+def _capabilities(cfg: dict) -> dict:
+    return {
+        "local_asr": asr.local_available(),
+        "cloud_asr": bool(config.secret(cfg, ("asr", "cloud", "api_key"))),
+        "llm": bool(config.secret(cfg, ("llm", "api_key"))),
+    }
+
+
+def _install_engine() -> None:
+    """后台安装本地转写引擎（faster-whisper），进度写进 setup.log。"""
+    config.ensure_dirs()
+    vendor = ROOT / "vendor"
+    vendor.mkdir(parents=True, exist_ok=True)
+    with _SETUP_LOCK:
+        _SETUP.update({"running": True, "ok": None, "error": "", "started": time.time()})
+    try:
+        cmd = [sys.executable, "-m", "pip", "install", "--upgrade", "--no-warn-script-location",
+               "--disable-pip-version-check", "--target", str(vendor), "faster-whisper"]
+        with open(SETUP_LOG, "w", encoding="utf-8") as fh:
+            fh.write("$ " + " ".join(cmd) + "\n")
+            fh.flush()
+            proc = subprocess.run(cmd, stdout=fh, stderr=subprocess.STDOUT, timeout=3600)
+        ok = proc.returncode == 0
+        if ok:
+            asr.reload_vendor()
+        with _SETUP_LOCK:
+            _SETUP.update({"running": False, "ok": ok,
+                           "error": "" if ok else f"pip 退出码 {proc.returncode}"})
+    except Exception as exc:  # noqa: BLE001
+        with _SETUP_LOCK:
+            _SETUP.update({"running": False, "ok": False, "error": str(exc)})
+
+
+def _setup_status() -> dict:
+    tail = ""
+    try:
+        if SETUP_LOG.exists():
+            lines = SETUP_LOG.read_text(encoding="utf-8", errors="replace").splitlines()
+            tail = "\n".join(lines[-12:])
+    except Exception:
+        pass
+    with _SETUP_LOCK:
+        data = dict(_SETUP)
+    data["tail"] = tail
+    data["local_asr"] = asr.local_available()
+    return data
 
 
 def _creds_from(headers) -> dict:
@@ -153,7 +207,11 @@ class Handler(BaseHTTPRequestHandler):
             query = urllib.parse.parse_qs(parsed.query)
             if path == "/api/config":
                 cfg = config.load()
-                return self._json({"ok": True, "config": config.public_view(cfg)})
+                view = config.public_view(cfg)
+                view["capabilities"] = _capabilities(cfg)
+                return self._json({"ok": True, "config": view})
+            if path == "/api/setup/engine":
+                return self._json({"ok": True, "setup": _setup_status()})
             if path == "/api/history":
                 cid = self._cid()
                 if not cid:
@@ -208,6 +266,12 @@ class Handler(BaseHTTPRequestHandler):
                 if not pipeline.resummarize(m.group(1), _creds_from(self.headers)):
                     return self._error("任务不存在或还没有逐字稿", 400)
                 return self._json({"ok": True})
+            if path == "/api/setup/engine":
+                with _SETUP_LOCK:
+                    busy = _SETUP["running"]
+                if not busy:
+                    threading.Thread(target=_install_engine, daemon=True).start()
+                return self._json({"ok": True, "setup": _setup_status()})
             if path == "/api/test/asr":
                 cfg = config.with_creds(config.preview({}), _creds_from(self.headers))
                 return self._json(asr.test_cloud(cfg))
@@ -275,6 +339,12 @@ class Handler(BaseHTTPRequestHandler):
         url = (body.get("url") or "").strip()
         if not url:
             return self._error("请粘贴小宇宙单集链接")
+        # 没有可用的转写引擎时提前拦下，别让用户白等
+        cfg = config.effective(config.load())
+        caps = _capabilities(cfg)
+        if not caps["local_asr"] and not caps["cloud_asr"]:
+            return self._error(
+                "还没有可用的转写引擎。请在首页点「一键安装本地引擎」，或在设置里填一个云端转写 Key。", 400)
         # 先同步解析一次：链接无效时立刻报错，不留下一个必然失败的任务
         info = sources.resolve(url)
         job = pipeline.start({"type": "url", "url": url, "episode": info}, _creds_from(self.headers), self._cid())

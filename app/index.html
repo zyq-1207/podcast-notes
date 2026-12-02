@@ -65,6 +65,16 @@
         <button id="btn-start" class="btn btn-primary">开始转写</button>
       </div>
 
+      <div id="setup-panel" class="setup hidden">
+        <div class="setup-title">还差一步：准备转写引擎</div>
+        <div class="setup-desc">语音转文字需要一个引擎。二选一，装一次就行。</div>
+        <div class="setup-actions">
+          <button class="btn btn-primary" id="btn-install-engine">安装本地引擎（约 300MB）</button>
+          <button class="btn btn-quiet" id="btn-cloud-asr">改用云端转写</button>
+        </div>
+        <div class="setup-status" id="setup-status"></div>
+      </div>
+
       <div class="dropzone" id="drop">
         <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
         <span class="dz-text">拖入音频，或 <button class="link" id="btn-pick">选择文件</button></span>

@@ -27,17 +27,23 @@
 
 ## 快速开始（本地）
 
-需要 Python 3.10+（Windows 用户建议直接用自带的启动脚本）。
+**第一次用，三步：**
+
+1. **装 Python 3.9+**（本机若没有，`start.bat` 会提示并打开下载页；安装时记得勾选 `Add python.exe to PATH`）
+2. **双击 `start.bat`** —— 浏览器会自动打开 `http://127.0.0.1:8765/`
+3. **在网页里准备转写引擎**，二选一：
+   - 点「**安装本地引擎**」，自动装好（约 300MB，一次性，免费离线）
+   - 或者填一个**云端转写 Key**（硅基流动有免费额度，速度快）
+
+   再填一个**总结模型 Key**（首次打开会弹窗，DeepSeek 一期约一分钱）。
+
+首次转写会自动下载语音模型（small 约 480MB），之后就不再下载了。
 
 ```bash
-# 1. 安装可选依赖（只用云端转写可跳过）
-pip install -r requirements.txt
-
-# 2. 启动
-python server.py          # Windows 也可以双击 start.bat
+# 也可以手动跑
+pip install -r requirements.txt   # 可选：本地转写引擎
+python server.py
 ```
-
-浏览器会自动打开 `http://127.0.0.1:8765/`。
 
 **第一次使用**会弹出一个配置窗口，选一个平台、粘贴 API Key，点「保存并测试」即可。
 

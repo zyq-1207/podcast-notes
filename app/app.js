@@ -872,9 +872,69 @@ async function loadConfig() {
       ['#llm-base', '#llm-model', '#llm-preset'].forEach((s) => { $(s).disabled = true; });
     }
     lastConfig = cfg;
+    renderSetup(cfg.capabilities || {});
   } catch (e) {
     toast(e.message);
   }
+}
+
+/* ---------- 转写引擎就绪状态 ---------- */
+let setupTimer = null;
+
+function renderSetup(caps) {
+  const ready = !!(caps.local_asr || caps.cloud_asr);
+  $('#setup-panel').classList.toggle('hidden', ready);
+  if (ready && setupTimer) {
+    clearInterval(setupTimer);
+    setupTimer = null;
+  }
+}
+
+async function installEngine() {
+  const btn = $('#btn-install-engine');
+  btn.disabled = true;
+  btn.textContent = '正在安装…';
+  $('#setup-status').textContent = '正在下载依赖（约 300MB），保持网络畅通即可，可以先离开这个页面。';
+  try {
+    await api('/api/setup/engine', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    watchSetup();
+  } catch (e) {
+    toast(e.message);
+    btn.disabled = false;
+    btn.textContent = '安装本地引擎（约 300MB）';
+  }
+}
+
+function watchSetup() {
+  if (setupTimer) clearInterval(setupTimer);
+  const btn = $('#btn-install-engine');
+  setupTimer = setInterval(async () => {
+    try {
+      const d = await api('/api/setup/engine');
+      const s = d.setup;
+      const lastLine = (s.tail || '').trim().split('\n').pop() || '';
+      $('#setup-status').textContent = s.running
+        ? '安装中… ' + lastLine
+        : (s.ok ? '安装完成。首次转写会自动下载语音模型（约 480MB）。' : '安装失败：' + (s.error || '未知错误'));
+      if (!s.running) {
+        clearInterval(setupTimer);
+        setupTimer = null;
+        btn.disabled = false;
+        btn.textContent = s.ok ? '已安装' : '重试安装';
+        if (s.ok) {
+          $('#setup-panel').classList.add('hidden');
+          toast('本地转写引擎已就绪');
+          loadConfig();
+        }
+      }
+    } catch (_) {
+      /* 服务短暂无响应时继续轮询 */
+    }
+  }, 2000);
 }
 
 /* ---------- 首次配置 ---------- */
@@ -1087,6 +1147,11 @@ async function openHistory() {
 /* ---------------------------------------------------------------- 绑定 */
 function bind() {
   setupOnboarding();
+  $('#btn-install-engine').onclick = installEngine;
+  $('#btn-cloud-asr').onclick = () => {
+    loadConfig();
+    $('#settings').classList.remove('hidden');
+  };
   $('#btn-start').onclick = startFromUrl;
   $('#url').addEventListener('keydown', (e) => { if (e.key === 'Enter') startFromUrl(); });
   $('#btn-pick').onclick = (e) => { e.stopPropagation(); $('#file').click(); };

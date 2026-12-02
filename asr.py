@@ -1,10 +1,12 @@
 """语音转写：OpenAI 兼容云端接口 + 本地 faster-whisper。"""
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
 import ssl
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -14,6 +16,24 @@ from pathlib import Path
 
 _CTX = ssl.create_default_context()
 _MODEL_CACHE: dict[tuple[str, str], object] = {}
+_VENDOR = Path(__file__).resolve().parent / "vendor"
+
+
+def local_available() -> bool:
+    """本地转写引擎是否就绪（不真正加载模型，只查依赖在不在）。"""
+    if _VENDOR.is_dir() and str(_VENDOR) not in sys.path:
+        sys.path.insert(0, str(_VENDOR))
+    try:
+        return importlib.util.find_spec("faster_whisper") is not None
+    except Exception:
+        return False
+
+
+def reload_vendor() -> None:
+    """装完依赖后让新装的包立刻可用。"""
+    if _VENDOR.is_dir() and str(_VENDOR) not in sys.path:
+        sys.path.insert(0, str(_VENDOR))
+    _MODEL_CACHE.clear()
 
 # 云端转写按音频时长计费，这里累计本次任务送出去的音频秒数
 _ASR_USAGE = {"seconds": 0.0, "chunks": 0}

@@ -360,6 +360,14 @@ def _step_transcribe(job: dict, cfg: dict) -> None:
     has_key = bool((cfg["asr"]["cloud"].get("api_key") or "").strip())
     will_cloud = mode == "cloud" or (mode == "auto" and has_key)
     log(job, "使用云端转写" if will_cloud else "使用本地 Whisper 模型转写")
+    if not will_cloud:
+        try:
+            has_model = any(config.MODEL_DIR.iterdir())
+        except Exception:
+            has_model = False
+        if not has_model:
+            log(job, "首次使用需要下载语音模型（small 约 480MB），可能要等几分钟，进度看下面这条消息")
+            _set(job, message="正在下载语音模型（约 480MB），请稍候…")
 
     def on_progress(frac: float, idx: int, total: int) -> None:
         _set(
