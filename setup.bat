@@ -4,29 +4,53 @@ cd /d "%~dp0"
 title Install local transcription components
 
 set "PYEXE="
-if exist "%~dp0python-path.txt" set /p PYEXE=<"%~dp0python-path.txt"
-if not defined PYEXE if exist "C:\Users\yuki\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe" set "PYEXE=C:\Users\yuki\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe"
+set "CAND="
+
+if exist "%~dp0python-path.txt" (
+  set /p CAND=<"%~dp0python-path.txt"
+  call :check_path
+)
 if not defined PYEXE (
-  where python >nul 2>nul && set "PYEXE=python"
+  for /f "delims=" %%p in ('where python 2^>nul ^| findstr /v /i "WindowsApps"') do (
+    if not defined PYEXE (
+      set "CAND=%%p"
+      call :check_path
+    )
+  )
+)
+if not defined PYEXE (
+  where py >nul 2>nul && (
+    py -3 -c "import sys;sys.exit(0 if sys.version_info>=(3,9) else 1)" >nul 2>nul
+    if not errorlevel 1 set "PYEXE=py -3"
+  )
 )
 if not defined PYEXE goto nopython
 
-echo Installing faster-whisper into vendor\ (about 300 MB, needs network) ...
-"%PYEXE%" -m pip install --upgrade --no-warn-script-location --target "%~dp0vendor" faster-whisper
+echo.
+echo  Installing local transcription engine (about 300 MB, needs network)
+echo  Python: %PYEXE%
+echo.
+%PYEXE% -m pip install --upgrade --no-warn-script-location --target "%~dp0vendor" faster-whisper
 if errorlevel 1 (
   echo.
-  echo [ERROR] Install failed. Try the Tsinghua mirror:
-  echo   "%PYEXE%" -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple --target "%~dp0vendor" faster-whisper
+  echo [ERROR] Install failed. Try a mirror:
+  echo   %PYEXE% -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple --target "%~dp0vendor" faster-whisper
   pause
   exit /b 1
 )
 echo.
-echo Done. Models tiny/base/small are already in data\models\.
+echo  Done. The model downloads automatically on first use (small, about 480 MB).
 pause
 exit /b 0
 
+:check_path
+"%CAND%" -c "import sys;sys.exit(0 if sys.version_info>=(3,9) else 1)" >nul 2>nul
+if not errorlevel 1 set "PYEXE=%CAND%"
+goto :eof
+
 :nopython
 echo.
-echo [ERROR] Python not found. Install Python 3.10+ and run again.
+echo [ERROR] No usable Python found. Install Python 3.9+ from https://www.python.org/downloads/
+echo         Remember to tick "Add python.exe to PATH" during installation.
 pause
 exit /b 1
